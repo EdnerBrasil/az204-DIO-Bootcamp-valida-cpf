@@ -1,55 +1,66 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Text.Json;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Azure.WebJobs;
-using Microsoft.Azure.WebJobs.Extensions.Http;
-using Microsoft.AspNetCore.Http;
+using Microsoft.Azure.Functions.Worker;
+using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.Extensions.Logging;
-using Newtonsoft.Json;
 
 namespace az204_DIO_Bootcamp_valida_cpf
 {
-    public static class validaCPFv1
+    public class validaCPFv1
     {
-        [FunctionName("validaCPFv1")]
-        public static async Task<IActionResult> Run(
-            [HttpTrigger(AuthorizationLevel.Function, "post", Route = "cpf/validate")] HttpRequest req,
-            ILogger log)
+        private static readonly JsonSerializerOptions JsonOptions = new()
         {
+            PropertyNameCaseInsensitive = true
+        };
+
+        [Function("validaCPFv1")]
+        public async Task<HttpResponseData> Run(
+            [HttpTrigger(AuthorizationLevel.Function, "post", Route = "cpf/validate")] HttpRequestData req,
+            FunctionContext context)
+        {
+            ILogger log = context.GetLogger("validaCPFv1");
             log.LogInformation("CPF validation request received.");
 
             string requestBody = await new StreamReader(req.Body).ReadToEndAsync();
-            CpfValidationRequest data = JsonConvert.DeserializeObject<CpfValidationRequest>(requestBody);
-            string cpf = data?.Cpf;
+            CpfValidationRequest? data = JsonSerializer.Deserialize<CpfValidationRequest>(requestBody, JsonOptions);
+            string? cpf = data?.Cpf;
 
             if (string.IsNullOrWhiteSpace(cpf))
             {
-                return new BadRequestObjectResult(new
+                HttpResponseData missingCpfResponse = req.CreateResponse(HttpStatusCode.BadRequest);
+                await missingCpfResponse.WriteAsJsonAsync(new
                 {
                     message = "Please provide a CPF in the request body. Example: { \"cpf\": \"12345678909\" }"
                 });
+                return missingCpfResponse;
             }
 
             string normalizedCpf = NormalizeCpf(cpf);
             if (normalizedCpf.Length != 11 || !normalizedCpf.All(char.IsDigit))
             {
-                return new BadRequestObjectResult(new
+                HttpResponseData invalidFormatResponse = req.CreateResponse(HttpStatusCode.BadRequest);
+                await invalidFormatResponse.WriteAsJsonAsync(new
                 {
                     cpf = cpf,
                     valid = false,
                     message = "CPF must contain exactly 11 digits."
                 });
+                return invalidFormatResponse;
             }
 
             bool isValid = IsValidCpf(normalizedCpf);
-            return new OkObjectResult(new
+            HttpResponseData response = req.CreateResponse(HttpStatusCode.OK);
+            await response.WriteAsJsonAsync(new
             {
                 cpf = normalizedCpf,
                 valid = isValid,
                 message = isValid ? "CPF is valid." : "CPF is invalid."
             });
+            return response;
         }
 
         private static string NormalizeCpf(string cpf)
@@ -89,8 +100,7 @@ namespace az204_DIO_Bootcamp_valida_cpf
 
         private sealed class CpfValidationRequest
         {
-            [JsonProperty("cpf")]
-            public string Cpf { get; set; }
+            public string? Cpf { get; set; }
         }
     }
 }

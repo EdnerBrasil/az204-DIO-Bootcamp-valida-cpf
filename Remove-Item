@@ -1,0 +1,6 @@
+MSBUILD : error MSB1001: Opção desconhecida.
+    Linha de comando completa: 'C:\Program Files\dotnet\sdk\8.0.418\MSBuild.dll -maxcpucount -verbosity:m -nologo -verbosity:normal -Recurse -Force .\bin,.\obj -target:Clean -distributedlogger:Microsoft.DotNet.Tools.MSBuild.MSBuildLogger,C:\Program Files\dotnet\sdk\8.0.418\dotnet.dll*Microsoft.DotNet.Tools.MSBuild.MSBuildForwardingLogger,C:\Program Files\dotnet\sdk\8.0.418\dotnet.dll'
+  Comutadores acrescentados por arquivos de resposta:
+Opção: -Recurse
+
+Para obter a sintaxe da opção, digite "MSBuild -help"
