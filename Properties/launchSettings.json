@@ -1,0 +1,9 @@
+{
+  "profiles": {
+    "az204_DIO_Bootcamp_valida_cpf": {
+      "commandName": "Project",
+      "commandLineArgs": "--port 7255",
+      "launchBrowser": false
+    }
+  }
+}
